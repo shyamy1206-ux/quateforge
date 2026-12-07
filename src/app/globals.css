@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #060e1f;
+  --color-navy-900: #0b1730;
+  --color-navy-800: #13254b;
+  --color-navy-700: #1d3566;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  body {
+    background-color: #f4f6f9;
+    color: #0b1730;
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom high-contrast range slider styling */
+input[type='range'].qf-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  background: #cbd5e1;
+  outline: none;
+}
+
+input[type='range'].qf-slider:focus-visible {
+  box-shadow: 0 0 0 3px rgba(11, 23, 48, 0.25);
+}
+
+input[type='range'].qf-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #0b1730;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(6, 14, 31, 0.35);
+  cursor: pointer;
+}
+
+input[type='range'].qf-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #0b1730;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(6, 14, 31, 0.35);
+  cursor: pointer;
+}

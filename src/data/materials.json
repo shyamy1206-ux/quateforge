@@ -1,0 +1,42 @@
+[
+  {
+    "id": "mild-steel",
+    "name": "Mild Steel",
+    "grade": "IS 2062 E250",
+    "costPerKgInr": 75,
+    "baseScrapRatePct": 8,
+    "machinabilityFactor": 1.0
+  },
+  {
+    "id": "aluminum-6061",
+    "name": "Aluminum 6061",
+    "grade": "6061-T6",
+    "costPerKgInr": 340,
+    "baseScrapRatePct": 12,
+    "machinabilityFactor": 0.8
+  },
+  {
+    "id": "stainless-steel-304",
+    "name": "Stainless Steel 304",
+    "grade": "AISI 304",
+    "costPerKgInr": 260,
+    "baseScrapRatePct": 10,
+    "machinabilityFactor": 1.4
+  },
+  {
+    "id": "brass-c360",
+    "name": "Brass C360",
+    "grade": "C36000 Free-Machining",
+    "costPerKgInr": 680,
+    "baseScrapRatePct": 9,
+    "machinabilityFactor": 0.7
+  },
+  {
+    "id": "acrylic-sheet",
+    "name": "Acrylic Sheet",
+    "grade": "Cast PMMA",
+    "costPerKgInr": 290,
+    "baseScrapRatePct": 15,
+    "machinabilityFactor": 0.75
+  }
+]

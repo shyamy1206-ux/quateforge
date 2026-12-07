@@ -1,0 +1,48 @@
+[
+  {
+    "id": "job-urgent-cnc-aluminum-bracket",
+    "name": "Urgent CNC Aluminum Bracket",
+    "materialId": "aluminum-6061",
+    "processType": "CNC Milling",
+    "quantity": 5,
+    "unitWeightKg": 1.2,
+    "machineHoursPerUnit": 0.75,
+    "setupHours": 2.5,
+    "machineHourlyRateInr": 1100,
+    "laborHourlyRateInr": 400,
+    "urgency": "rush",
+    "targetMarginPct": 24,
+    "notes": "Low-volume CNC milled mounting bracket requiring soft-jaw fixture setup and same-week dispatch."
+  },
+  {
+    "id": "job-bulk-sheet-metal-enclosure",
+    "name": "Bulk Sheet Metal Enclosure",
+    "materialId": "stainless-steel-304",
+    "processType": "Sheet Metal & Laser",
+    "quantity": 100,
+    "unitWeightKg": 2.4,
+    "machineHoursPerUnit": 0.25,
+    "setupHours": 2.0,
+    "machineHourlyRateInr": 950,
+    "laborHourlyRateInr": 350,
+    "urgency": "standard",
+    "targetMarginPct": 9,
+    "notes": "Competitive OEM tender for laser-cut, CNC-bent SS 304 control cabinets on standard 2-week lead time."
+  },
+  {
+    "id": "job-custom-mild-steel-frame",
+    "name": "Custom Mild Steel Frame",
+    "materialId": "mild-steel",
+    "processType": "Welding & Fabrication",
+    "quantity": 12,
+    "unitWeightKg": 14.5,
+    "machineHoursPerUnit": 1.5,
+    "setupHours": 3.0,
+    "machineHourlyRateInr": 750,
+    "laborHourlyRateInr": 400,
+    "urgency": "express",
+    "targetMarginPct": 20,
+    "quotedPriceInr": 42000,
+    "notes": "Welded structural sub-frame with custom jig setup and express delivery against a tight customer budget cap."
+  }
+]

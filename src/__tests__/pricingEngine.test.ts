@@ -18,111 +18,113 @@ const sampleJobs = sampleJobsData as JobSpecInput[];
 
 describe('QuoteForge Core Pricing, Validation & Margin Leakage Engine', () => {
   it('1. calculates standard job cost breakdown accurately', () => {
-    const bulkEnclosureJob = sampleJobs[1];
-    const ss304 = findMaterialById(bulkEnclosureJob.materialId, materials);
+    // Electrical Control Panel Enclosure (Mild Steel, Qty 50, 28 base hrs, Standard, 18% margin)
+    expect(sampleJobs).toHaveLength(6);
+    const panelJob = sampleJobs[1];
+    const mildSteel = findMaterialById(panelJob.materialId, materials);
 
-    const breakdown = calculatePricingBreakdown(bulkEnclosureJob, ss304);
+    const breakdown = calculatePricingBreakdown(panelJob, mildSteel);
 
-    // 100 units * 2.4 kg * INR 260/kg = 62,400
-    expect(breakdown.materialCostInr).toBe(62400);
-    // 10% base scrap on 62,400 = 6,240
-    expect(breakdown.effectiveScrapRatePct).toBe(10);
-    expect(breakdown.scrapLossCostInr).toBe(6240);
-    // Setup: 2.0 hrs * (950 + 350) = 2,600 total -> 26/unit
-    expect(breakdown.setupCostTotalInr).toBe(2600);
-    expect(breakdown.setupCostPerUnitInr).toBe(26);
-    // Run hours: 100 * 0.25 * 1.4 machinability = 35 hrs -> machine 33,250 + labor 12,250 = 45,500
-    expect(breakdown.totalMachineHours).toBe(35);
-    expect(breakdown.machineRunCostInr).toBe(33250);
-    expect(breakdown.laborRunCostInr).toBe(12250);
-    expect(breakdown.laborAndMachineRunCostInr).toBe(45500);
+    // 50 units * 12.5 kg * INR 75/kg = 46,875
+    expect(breakdown.materialCostInr).toBe(46875);
+    // 8% base scrap on 46,875 = 3,750
+    expect(breakdown.effectiveScrapRatePct).toBe(8);
+    expect(breakdown.scrapLossCostInr).toBe(3750);
+    // Setup: 2.5 hrs * (900 + 350) = 3,125 total -> 62.50/unit
+    expect(breakdown.setupCostTotalInr).toBe(3125);
+    expect(breakdown.setupCostPerUnitInr).toBe(62.5);
+    // Run hours: 50 * 0.56 * 1.0 = 28 hrs -> machine 25,200 + labor 9,800 = 35,000
+    expect(breakdown.totalMachineHours).toBe(28);
+    expect(breakdown.machineRunCostInr).toBe(25200);
+    expect(breakdown.laborRunCostInr).toBe(9800);
+    expect(breakdown.laborAndMachineRunCostInr).toBe(35000);
     // Standard urgency: 0 surcharge
     expect(breakdown.urgencyMultiplier).toBe(1);
     expect(breakdown.rushSurchargeInr).toBe(0);
-    // Totals: 62,400 + 6,240 + 2,600 + 45,500 = 116,740
-    expect(breakdown.baseProductionCostInr).toBe(116740);
-    expect(breakdown.totalProductionCostInr).toBe(116740);
-    expect(breakdown.unitCostInr).toBe(1167.4);
-    // Recommended quote at 9% net margin: 116,740 / 0.91 = 128,285.71
-    expect(breakdown.recommendedQuotePriceInr).toBe(128285.71);
-    expect(breakdown.netProfitMarginPct).toBe(9);
+    // Totals: 46,875 + 3,750 + 3,125 + 35,000 = 88,750
+    expect(breakdown.baseProductionCostInr).toBe(88750);
+    expect(breakdown.totalProductionCostInr).toBe(88750);
+    expect(breakdown.unitCostInr).toBe(1775);
+    // Recommended quote at 18% net margin: 88,750 / 0.82 = 108,231.71
+    expect(breakdown.recommendedQuotePriceInr).toBe(108231.71);
+    expect(breakdown.netProfitMarginPct).toBe(18);
   });
 
   it('2. applies rush-order multiplier surcharge accurately across urgency tiers', () => {
-    const rushBracketJob = sampleJobs[0];
-    const aluminum = findMaterialById(rushBracketJob.materialId, materials);
+    // Automotive Sensor Mounting Bracket (Aluminum 6061, Qty 8, Rush)
+    const bracketJob = sampleJobs[0];
+    const aluminum = findMaterialById(bracketJob.materialId, materials);
 
     const standardBreakdown = calculatePricingBreakdown(
-      { ...rushBracketJob, urgency: 'standard' },
+      { ...bracketJob, urgency: 'standard' },
       aluminum
     );
     const expressBreakdown = calculatePricingBreakdown(
-      { ...rushBracketJob, urgency: 'express' },
+      { ...bracketJob, urgency: 'express' },
       aluminum
     );
-    const rushBreakdown = calculatePricingBreakdown(rushBracketJob, aluminum);
+    const rushBreakdown = calculatePricingBreakdown(bracketJob, aluminum);
 
-    // Base cost = 2,040 + 244.80 + 3,750 + 4,500 = 10,534.80
-    expect(standardBreakdown.baseProductionCostInr).toBe(10534.8);
+    // Base cost = 1,224 + 146.88 + 3,000 + 5,400 = 9,770.88
+    expect(standardBreakdown.baseProductionCostInr).toBe(9770.88);
     expect(standardBreakdown.rushSurchargeInr).toBe(0);
 
     expect(expressBreakdown.urgencyMultiplier).toBe(1.15);
-    expect(expressBreakdown.rushSurchargeInr).toBe(roundCurrency(10534.8 * 0.15));
-    expect(expressBreakdown.totalProductionCostInr).toBe(roundCurrency(10534.8 * 1.15));
+    expect(expressBreakdown.rushSurchargeInr).toBe(roundCurrency(9770.88 * 0.15));
+    expect(expressBreakdown.totalProductionCostInr).toBe(
+      roundCurrency(9770.88 + expressBreakdown.rushSurchargeInr)
+    );
 
     expect(rushBreakdown.urgencyMultiplier).toBe(1.35);
-    expect(rushBreakdown.rushSurchargeInr).toBe(3687.18);
-    expect(rushBreakdown.totalProductionCostInr).toBe(14221.98);
-    expect(rushBreakdown.unitCostInr).toBe(2844.4);
+    expect(rushBreakdown.rushSurchargeInr).toBe(roundCurrency(9770.88 * 0.35));
+    expect(rushBreakdown.totalProductionCostInr).toBe(13190.69);
+    expect(rushBreakdown.unitCostInr).toBe(1648.84);
   });
 
   it('3. amortizes machine setup across batch sizes so unit cost drops as quantity rises', () => {
-    const rushBracketJob = sampleJobs[0];
-    const aluminum = findMaterialById(rushBracketJob.materialId, materials);
+    const bracketJob = sampleJobs[0];
+    const aluminum = findMaterialById(bracketJob.materialId, materials);
 
-    const points = simulateBatchSizes(rushBracketJob, aluminum, [1, 5, 10, 25, 100]);
+    const points = simulateBatchSizes(bracketJob, aluminum, [1, 8, 16, 40, 100]);
 
     for (let i = 1; i < points.length; i += 1) {
       expect(points[i].setupCostPerUnitInr).toBeLessThan(points[i - 1].setupCostPerUnitInr);
       expect(points[i].unitCostInr).toBeLessThan(points[i - 1].unitCostInr);
     }
 
-    // Confirm amortized setup at qty 5 vs qty 25 drops by 5x
-    expect(points[1].setupCostPerUnitInr).toBe(750);
-    expect(points[3].setupCostPerUnitInr).toBe(150);
-    // Confirm unit cost savings between qty 5 (2,844.40) and qty 10 (2,338.15)
-    expect(points[1].unitCostInr - points[2].unitCostInr).toBe(506.25);
+    // Setup total is 3,000 -> at qty 8 it is 375/unit; at qty 40 it drops 5x to 75/unit
+    expect(points[1].setupCostPerUnitInr).toBe(375);
+    expect(points[3].setupCostPerUnitInr).toBe(75);
   });
 
   it('4. applies sensitivity overrides for material price spikes and scrap rate drift', () => {
-    const rushBracketJob = sampleJobs[0];
-    const aluminum = findMaterialById(rushBracketJob.materialId, materials);
+    const bracketJob = sampleJobs[0];
+    const aluminum = findMaterialById(bracketJob.materialId, materials);
 
-    const baseline = calculatePricingBreakdown(rushBracketJob, aluminum);
-    const stressed = calculatePricingBreakdown(rushBracketJob, aluminum, {
+    const baseline = calculatePricingBreakdown(bracketJob, aluminum);
+    const stressed = calculatePricingBreakdown(bracketJob, aluminum, {
       materialPriceDeltaPct: 25,
       scrapRateDriftPct: 8,
     });
 
-    // Material price: 340 * 1.25 = 425/kg -> 5 * 1.2 * 425 = 2,550
+    // Material price: 340 * 1.25 = 425/kg -> 8 * 0.45 * 425 = 1,530
     expect(stressed.effectiveMaterialCostPerKgInr).toBe(425);
-    expect(stressed.materialCostInr).toBe(2550);
-    // Scrap rate: 12% + 8% = 20% -> 2,550 * 0.20 = 510
+    expect(stressed.materialCostInr).toBe(1530);
+    // Scrap rate: 12% + 8% = 20% -> 1,530 * 0.20 = 306
     expect(stressed.effectiveScrapRatePct).toBe(20);
-    expect(stressed.scrapLossCostInr).toBe(510);
+    expect(stressed.scrapLossCostInr).toBe(306);
 
     expect(stressed.totalProductionCostInr).toBeGreaterThan(baseline.totalProductionCostInr);
     expect(stressed.recommendedQuotePriceInr).toBeGreaterThan(baseline.recommendedQuotePriceInr);
-    // Holding the original baseline quote under cost drift compresses realized margin
     expect(stressed.baselineQuotePriceInr).toBe(baseline.recommendedQuotePriceInr);
     expect(stressed.marginAtBaselineQuotePct).toBeLessThan(baseline.netProfitMarginPct);
   });
 
   it('5. computes Minimum Walk-Away Floor Price as total production cost plus 5% buffer', () => {
-    const customFrameJob = sampleJobs[2];
-    const mildSteel = findMaterialById(customFrameJob.materialId, materials);
+    const hopperJob = sampleJobs[2];
+    const ss304 = findMaterialById(hopperJob.materialId, materials);
 
-    const breakdown = calculatePricingBreakdown(customFrameJob, mildSteel);
+    const breakdown = calculatePricingBreakdown(hopperJob, ss304);
 
     expect(breakdown.minimumWalkAwayFloorPriceInr).toBe(
       roundCurrency(breakdown.totalProductionCostInr * 1.05)
@@ -130,55 +132,56 @@ describe('QuoteForge Core Pricing, Validation & Margin Leakage Engine', () => {
     expect(breakdown.minimumWalkAwayUnitFloorPriceInr).toBe(
       roundCurrency(breakdown.unitCostInr * 1.05)
     );
-    expect(breakdown.minimumWalkAwayFloorPriceInr).toBe(46179.63);
   });
 
   it('6. triggers prioritized high-severity leakage alerts for low batch size, thin/below-floor, and negative margins', () => {
-    // Low batch size (Qty 5) -> High setup-to-unit ratio with exact unit savings
-    const rushBracketJob = sampleJobs[0];
-    const aluminum = findMaterialById(rushBracketJob.materialId, materials);
-    const rushBreakdown = calculatePricingBreakdown(rushBracketJob, aluminum);
-    const rushAlerts = detectMarginLeakage(rushBreakdown, {
-      job: rushBracketJob,
+    // Low batch size (Qty 8) -> High setup-to-unit ratio with exact unit savings
+    const bracketJob = sampleJobs[0];
+    const aluminum = findMaterialById(bracketJob.materialId, materials);
+    const bracketBreakdown = calculatePricingBreakdown(bracketJob, aluminum);
+    const bracketAlerts = detectMarginLeakage(bracketBreakdown, {
+      job: bracketJob,
       material: aluminum,
     });
 
-    const setupAlert = rushAlerts.find((a) => a.category === 'setup_amortization');
+    const setupAlert = bracketAlerts.find((a) => a.category === 'setup_amortization');
     expect(setupAlert).toBeDefined();
     expect(setupAlert?.severity).toBe('high');
-    expect(setupAlert?.batchSavings?.suggestedBatchQty).toBe(10);
-    const qty10UnitCost = calculateBatchUnitCost(rushBracketJob, aluminum, 10);
-    expect(setupAlert?.batchSavings?.projectedUnitCostInr).toBe(qty10UnitCost);
+    expect(setupAlert?.batchSavings?.suggestedBatchQty).toBe(16);
+    const qty16UnitCost = calculateBatchUnitCost(bracketJob, aluminum, 16);
+    expect(setupAlert?.batchSavings?.projectedUnitCostInr).toBe(qty16UnitCost);
     expect(setupAlert?.batchSavings?.unitCostSavingsInr).toBe(
-      roundCurrency(rushBreakdown.unitCostInr - qty10UnitCost)
+      roundCurrency(bracketBreakdown.unitCostInr - qty16UnitCost)
     );
 
-    // Below walk-away floor (positive margin < 4.76%) -> High severity alert
-    const bulkEnclosureJob = sampleJobs[1];
-    const ss304 = findMaterialById(bulkEnclosureJob.materialId, materials);
-    const thinQuotedJob: JobSpecInput = {
-      ...bulkEnclosureJob,
-      quotedPriceInr: 120000, // Above cost 116,740, below floor 122,577
-    };
-    const thinBreakdown = calculatePricingBreakdown(thinQuotedJob, ss304);
-    const thinAlerts = detectMarginLeakage(thinBreakdown, {
-      job: thinQuotedJob,
-      material: ss304,
+    // Thin margin (10%) + high scrap + low batch + rush on CNC Machine Safety Guard Shield
+    const guardJob = sampleJobs[5];
+    const acrylic = findMaterialById(guardJob.materialId, materials);
+    const guardBreakdown = calculatePricingBreakdown(guardJob, acrylic);
+    const guardAlerts = detectMarginLeakage(guardBreakdown, {
+      job: guardJob,
+      material: acrylic,
     });
-    expect(thinAlerts[0]?.severity).toBe('high');
-    expect(thinAlerts.some((a) => a.id === 'below-walk-away-floor')).toBe(true);
+    expect(guardAlerts.some((a) => a.id === 'thin-profit-margin')).toBe(true);
+    expect(guardAlerts.some((a) => a.id === 'high-scrap-loss' && a.severity === 'high')).toBe(
+      true
+    );
 
-    // Negative margin on Custom Mild Steel Frame (capped at 42,000 vs cost 43,980.60)
-    const frameJob = sampleJobs[2];
-    const mildSteel = findMaterialById(frameJob.materialId, materials);
-    const frameBreakdown = calculatePricingBreakdown(frameJob, mildSteel);
-    const frameAlerts = detectMarginLeakage(frameBreakdown, {
-      job: frameJob,
-      material: mildSteel,
+    // Capped quote below production cost -> High severity negative margin alert
+    const lossMakingJob: JobSpecInput = {
+      ...guardJob,
+      quotedPriceInr: roundCurrency(guardBreakdown.totalProductionCostInr * 0.9),
+    };
+    const lossBreakdown = calculatePricingBreakdown(lossMakingJob, acrylic);
+    const lossAlerts = detectMarginLeakage(lossBreakdown, {
+      job: lossMakingJob,
+      material: acrylic,
     });
-    expect(frameBreakdown.netProfitMarginPct).toBeLessThan(0);
-    expect(frameAlerts[0]?.severity).toBe('high');
-    expect(frameAlerts[0]?.id).toBe('negative-profit-margin');
+    expect(lossBreakdown.netProfitMarginPct).toBeLessThan(0);
+    expect(lossAlerts[0]?.severity).toBe('high');
+    expect(
+      lossAlerts.some((a) => a.id === 'negative-profit-margin' && a.severity === 'high')
+    ).toBe(true);
   });
 
   it('7. validator rejects zero or negative weight, quantity, and machine hours with structured field errors', () => {

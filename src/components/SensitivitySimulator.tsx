@@ -81,6 +81,7 @@ export function SensitivitySimulator({
             max={30}
             step={1}
             value={overrides.materialPriceDeltaPct}
+            aria-valuetext={`${overrides.materialPriceDeltaPct > 0 ? '+' : ''}${overrides.materialPriceDeltaPct}%`}
             onChange={(e) =>
               onChange({
                 ...overrides,
@@ -121,6 +122,7 @@ export function SensitivitySimulator({
             max={15}
             step={0.5}
             value={overrides.scrapRateDriftPct}
+            aria-valuetext={`+${overrides.scrapRateDriftPct}%`}
             onChange={(e) =>
               onChange({
                 ...overrides,

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft,
   ArrowUpDown,
@@ -14,7 +14,9 @@ import { formatInr } from '@/lib/formatters';
 import type { LeakageSeverity } from '@/lib/leakageDetector';
 import {
   deleteSavedQuote,
+  getServerSavedQuotesSnapshot,
   loadSavedQuotes,
+  subscribeToSavedQuotes,
   type SavedQuoteRecord,
 } from '@/lib/quoteStorage';
 import type { UrgencyLevel } from '@/lib/validators';
@@ -83,17 +85,22 @@ function formatSavedTimestamp(isoString: string): string {
   });
 }
 
+const subscribeNoop = () => () => {};
+
 export function HistoryDashboard() {
-  const [quotes, setQuotes] = useState<SavedQuoteRecord[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const quotes = useSyncExternalStore(
+    subscribeToSavedQuotes,
+    loadSavedQuotes,
+    getServerSavedQuotesSnapshot
+  );
+  const isLoaded = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
   const [urgencyFilter, setUrgencyFilter] = useState<UrgencyFilter>('all');
   const [highRiskOnly, setHighRiskOnly] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('newest');
-
-  useEffect(() => {
-    setQuotes(loadSavedQuotes());
-    setIsLoaded(true);
-  }, []);
 
   const kpis = useMemo(() => {
     const totalQuotes = quotes.length;
@@ -149,8 +156,7 @@ export function HistoryDashboard() {
   }, [quotes, urgencyFilter, highRiskOnly, sortBy]);
 
   function handleDelete(quoteId: string) {
-    const remaining = deleteSavedQuote(quoteId);
-    setQuotes(remaining);
+    deleteSavedQuote(quoteId);
   }
 
   return (
@@ -397,7 +403,7 @@ export function HistoryDashboard() {
                                 {q.breakdown.materialName}
                               </td>
                               <td className="px-4 py-3 text-slate-700">
-                                {q.job.processType ?? 'CNC Milling'}
+                                {q.job.processType ?? 'CNC'}
                               </td>
                               <td className="px-4 py-3 text-right font-semibold tabular-nums text-[#0b1730]">
                                 {q.breakdown.quantity}
@@ -461,7 +467,7 @@ export function HistoryDashboard() {
                             <h3 className="text-base font-bold text-[#0b1730]">{q.jobName}</h3>
                             <p className="mt-0.5 text-xs text-slate-600">
                               {q.breakdown.materialName} &middot;{' '}
-                              {q.job.processType ?? 'CNC Milling'} &middot; Qty{' '}
+                              {q.job.processType ?? 'CNC'} &middot; Qty{' '}
                               <span className="font-semibold tabular-nums">
                                 {q.breakdown.quantity}
                               </span>{' '}

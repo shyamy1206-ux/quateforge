@@ -1,14 +1,20 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { buildClientQuoteSummary } from '@/lib/formatters';
 import { detectMarginLeakage } from '@/lib/leakageDetector';
 import { calculatePricingBreakdown, findMaterialById } from '@/lib/pricingEngine';
-import { loadSavedQuotes, saveQuoteToStorage } from '@/lib/quoteStorage';
+import {
+  getServerSavedQuotesSnapshot,
+  loadSavedQuotes,
+  saveQuoteToStorage,
+  subscribeToSavedQuotes,
+} from '@/lib/quoteStorage';
 import {
   validateJobInput,
   type JobSpecInput,
+  type JobValidationField,
   type MaterialSpec,
   type SensitivityOverrides,
 } from '@/lib/validators';
@@ -31,13 +37,13 @@ const DEFAULT_OVERRIDES: Required<SensitivityOverrides> = {
 
 function createBlankJob(materials: readonly MaterialSpec[]): JobSpecInput {
   return {
-    id: `custom-${Date.now()}`,
-    name: 'Custom Machined Part',
+    id: 'custom-draft',
+    name: '',
     materialId: materials[0]?.id ?? 'mild-steel',
-    processType: 'CNC Milling',
-    quantity: 10,
-    unitWeightKg: 1.0,
-    machineHoursPerUnit: 0.5,
+    processType: 'CNC',
+    quantity: Number.NaN,
+    unitWeightKg: Number.NaN,
+    machineHoursPerUnit: Number.NaN,
     setupHours: 1.5,
     machineHourlyRateInr: 950,
     laborHourlyRateInr: 350,
@@ -50,11 +56,20 @@ export function QuoteForgeWorkspace({
   materials,
   sampleJobs,
 }: QuoteForgeWorkspaceProps) {
-  const [job, setJob] = useState<JobSpecInput>(() => ({ ...sampleJobs[0] }));
+  const [job, setJob] = useState<JobSpecInput>(() => createBlankJob(materials));
+  const [touchedFields, setTouchedFields] = useState<Set<JobValidationField>>(
+    () => new Set()
+  );
+  const [showAllErrors, setShowAllErrors] = useState(false);
   const [overrides, setOverrides] = useState<Required<SensitivityOverrides>>(
     DEFAULT_OVERRIDES
   );
-  const [savedCount, setSavedCount] = useState(0);
+  const savedQuotes = useSyncExternalStore(
+    subscribeToSavedQuotes,
+    loadSavedQuotes,
+    getServerSavedQuotesSnapshot
+  );
+  const savedCount = savedQuotes.length;
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState(false);
   const [justCopied, setJustCopied] = useState(false);
@@ -62,7 +77,6 @@ export function QuoteForgeWorkspace({
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    setSavedCount(loadSavedQuotes().length);
     return () => {
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
@@ -86,6 +100,11 @@ export function QuoteForgeWorkspace({
     () => validateJobInput(job, { validMaterialIds }),
     [job, validMaterialIds]
   );
+
+  const hasVisibleErrors = useMemo(() => {
+    if (showAllErrors) return !validation.valid;
+    return validation.errors.some((err) => touchedFields.has(err.field));
+  }, [showAllErrors, validation, touchedFields]);
 
   const selectedMaterial = useMemo(() => {
     try {
@@ -115,6 +134,8 @@ export function QuoteForgeWorkspace({
 
   function handleSelectSample(sample: JobSpecInput) {
     setJob({ ...sample });
+    setTouchedFields(new Set());
+    setShowAllErrors(false);
     setOverrides(DEFAULT_OVERRIDES);
     setJustSaved(false);
     setJustCopied(false);
@@ -122,21 +143,36 @@ export function QuoteForgeWorkspace({
 
   function handleResetBlank() {
     setJob(createBlankJob(materials));
+    setTouchedFields(new Set());
+    setShowAllErrors(false);
     setOverrides(DEFAULT_OVERRIDES);
     setJustSaved(false);
     setJustCopied(false);
   }
 
+  function handleFormChange(updated: JobSpecInput, changedField: JobValidationField) {
+    setJob(updated);
+    setJustSaved(false);
+    setTouchedFields((prev) => {
+      if (prev.has(changedField)) return prev;
+      const next = new Set(prev);
+      next.add(changedField);
+      return next;
+    });
+  }
+
   function handleSaveQuote() {
-    if (!breakdown) return;
+    if (!breakdown) {
+      setShowAllErrors(true);
+      return;
+    }
     saveQuoteToStorage({
       jobName: breakdown.jobName,
-      job: { ...job },
+      job: { ...job, id: job.id === 'custom-draft' ? `custom-${Date.now()}` : job.id },
       overrides: { ...overrides },
       breakdown,
       alerts,
     });
-    setSavedCount(loadSavedQuotes().length);
     setJustSaved(true);
     setTimeout(() => setJustSaved(false), 2000);
     showToast(`Saved "${breakdown.jobName}" to quote history.`);
@@ -171,6 +207,9 @@ export function QuoteForgeWorkspace({
       <TopBar savedCount={savedCount} />
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+        <h1 className="sr-only">
+          QuoteForge CNC and Fabrication Job Costing and Margin-Leakage Analyzer
+        </h1>
         <SampleJobBar
           sampleJobs={sampleJobs}
           activeJobId={job.id}
@@ -184,10 +223,9 @@ export function QuoteForgeWorkspace({
               job={job}
               materials={materials}
               validation={validation}
-              onChange={(updated) => {
-                setJob(updated);
-                setJustSaved(false);
-              }}
+              visibleErrorFields={touchedFields}
+              showAllErrors={showAllErrors}
+              onChange={handleFormChange}
             />
           </div>
 
@@ -195,6 +233,7 @@ export function QuoteForgeWorkspace({
             <QuoteSummaryPanel
               breakdown={breakdown}
               isValid={validation.valid}
+              hasVisibleErrors={hasVisibleErrors}
               justSaved={justSaved}
               justCopied={justCopied}
               onSaveQuote={handleSaveQuote}

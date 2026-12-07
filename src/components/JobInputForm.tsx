@@ -15,7 +15,9 @@ interface JobInputFormProps {
   job: JobSpecInput;
   materials: readonly MaterialSpec[];
   validation: ValidationResult;
-  onChange: (updated: JobSpecInput) => void;
+  visibleErrorFields: ReadonlySet<JobValidationField>;
+  showAllErrors: boolean;
+  onChange: (updated: JobSpecInput, changedField: JobValidationField) => void;
 }
 
 const URGENCY_OPTIONS: ReadonlyArray<{
@@ -32,11 +34,16 @@ export function JobInputForm({
   job,
   materials,
   validation,
+  visibleErrorFields,
+  showAllErrors,
   onChange,
 }: JobInputFormProps) {
   const selectedMaterial = materials.find((m) => m.id === job.materialId);
 
   function getError(field: JobValidationField): string | undefined {
+    if (!showAllErrors && !visibleErrorFields.has(field)) {
+      return undefined;
+    }
     return validation.fieldErrors[field];
   }
 
@@ -52,16 +59,21 @@ export function JobInputForm({
     raw: string
   ) {
     const parsed = raw.trim() === '' ? Number.NaN : Number(raw);
-    onChange({ ...job, [field]: parsed });
+    onChange({ ...job, [field]: parsed }, field);
   }
 
   function updateOptionalQuotedPrice(raw: string) {
     if (raw.trim() === '') {
-      const { quotedPriceInr: _removed, ...rest } = job;
-      onChange(rest);
+      const next: JobSpecInput = { ...job };
+      delete next.quotedPriceInr;
+      onChange(next, 'quotedPriceInr');
       return;
     }
-    onChange({ ...job, quotedPriceInr: Number(raw) });
+    const parsed = Number(raw);
+    onChange(
+      { ...job, quotedPriceInr: Number.isNaN(parsed) ? Number.NaN : parsed },
+      'quotedPriceInr'
+    );
   }
 
   function inputClasses(field: JobValidationField): string {
@@ -88,12 +100,16 @@ export function JobInputForm({
     );
   }
 
+  const visibleErrorCount = showAllErrors
+    ? validation.errors.length
+    : validation.errors.filter((e) => visibleErrorFields.has(e.field)).length;
+
   return (
     <section
       aria-labelledby="job-form-heading"
       className="rounded-xl border border-slate-200 bg-white shadow-xs"
     >
-      <div className="flex items-center justify-between border-b border-slate-200 bg-[#0b1730] px-5 py-3.5 text-white rounded-t-xl">
+      <div className="flex items-center justify-between rounded-t-xl border-b border-slate-200 bg-[#0b1730] px-5 py-3.5 text-white">
         <div className="flex items-center gap-2">
           <Factory className="h-4 w-4 text-slate-200" aria-hidden="true" />
           <h2 id="job-form-heading" className="text-sm font-bold uppercase tracking-wider">
@@ -101,7 +117,11 @@ export function JobInputForm({
           </h2>
         </div>
         <span className="text-xs font-medium text-slate-300">
-          {validation.valid ? 'All inputs valid' : `${validation.errors.length} validation error(s)`}
+          {validation.valid
+            ? 'Ready'
+            : visibleErrorCount > 0
+              ? `${visibleErrorCount} validation error(s)`
+              : 'Enter specs'}
         </span>
       </div>
 
@@ -112,17 +132,20 @@ export function JobInputForm({
       >
         {/* Job Name */}
         <div>
-          <label htmlFor="field-name" className="block text-xs font-bold uppercase tracking-wide text-[#0b1730]">
+          <label
+            htmlFor="field-name"
+            className="block text-xs font-bold uppercase tracking-wide text-[#0b1730]"
+          >
             Job / Part Name
           </label>
           <input
             id="field-name"
             type="text"
             value={job.name}
-            onChange={(e) => onChange({ ...job, name: e.target.value })}
+            onChange={(e) => onChange({ ...job, name: e.target.value }, 'name')}
             aria-invalid={Boolean(getError('name'))}
             aria-describedby={getError('name') ? 'error-name' : undefined}
-            placeholder="e.g. Precision CNC Mounting Bracket"
+            placeholder="e.g. Precision Mounting Bracket"
             className={inputClasses('name')}
           />
           {renderError('name')}
@@ -140,7 +163,9 @@ export function JobInputForm({
             <select
               id="field-materialId"
               value={job.materialId}
-              onChange={(e) => onChange({ ...job, materialId: e.target.value })}
+              onChange={(e) =>
+                onChange({ ...job, materialId: e.target.value }, 'materialId')
+              }
               aria-invalid={Boolean(getError('materialId'))}
               aria-describedby={getError('materialId') ? 'error-materialId' : 'material-hint'}
               className={inputClasses('materialId')}
@@ -170,9 +195,9 @@ export function JobInputForm({
             </label>
             <select
               id="field-processType"
-              value={job.processType ?? 'CNC Milling'}
+              value={job.processType ?? 'CNC'}
               onChange={(e) =>
-                onChange({ ...job, processType: e.target.value as ProcessType })
+                onChange({ ...job, processType: e.target.value as ProcessType }, 'name')
               }
               className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-[#0b1730] transition focus:border-[#0b1730] focus:outline-none focus:ring-2 focus:ring-[#0b1730]/15"
             >
@@ -198,6 +223,7 @@ export function JobInputForm({
               id="field-unitWeightKg"
               type="number"
               step="0.05"
+              placeholder="e.g. 1.25"
               value={Number.isNaN(job.unitWeightKg) ? '' : job.unitWeightKg}
               onChange={(e) => updateNumberField('unitWeightKg', e.target.value)}
               aria-invalid={Boolean(getError('unitWeightKg'))}
@@ -218,6 +244,7 @@ export function JobInputForm({
               id="field-quantity"
               type="number"
               step="1"
+              placeholder="e.g. 25"
               value={Number.isNaN(job.quantity) ? '' : job.quantity}
               onChange={(e) => updateNumberField('quantity', e.target.value)}
               aria-invalid={Boolean(getError('quantity'))}
@@ -238,6 +265,7 @@ export function JobInputForm({
               id="field-machineHoursPerUnit"
               type="number"
               step="0.05"
+              placeholder="e.g. 0.50"
               value={Number.isNaN(job.machineHoursPerUnit) ? '' : job.machineHoursPerUnit}
               onChange={(e) => updateNumberField('machineHoursPerUnit', e.target.value)}
               aria-invalid={Boolean(getError('machineHoursPerUnit'))}
@@ -262,7 +290,7 @@ export function JobInputForm({
                 <button
                   key={option.value}
                   type="button"
-                  onClick={() => onChange({ ...job, urgency: option.value })}
+                  onClick={() => onChange({ ...job, urgency: option.value }, 'urgency')}
                   aria-pressed={selected}
                   className={`rounded-lg border px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b1730] ${
                     selected

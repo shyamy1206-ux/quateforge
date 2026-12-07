@@ -1,16 +1,18 @@
 export type UrgencyLevel = 'standard' | 'express' | 'rush';
 
 export type ProcessType =
-  | 'CNC Milling'
-  | 'CNC Turning'
-  | 'Sheet Metal & Laser'
-  | 'Welding & Fabrication';
+  | 'CNC'
+  | 'Sheet Metal'
+  | 'Welding'
+  | 'Laser Cutting'
+  | 'CNC Turning';
 
 export const PROCESS_TYPES: readonly ProcessType[] = [
-  'CNC Milling',
+  'CNC',
+  'Sheet Metal',
+  'Welding',
+  'Laser Cutting',
   'CNC Turning',
-  'Sheet Metal & Laser',
-  'Welding & Fabrication',
 ];
 
 export interface MaterialSpec {

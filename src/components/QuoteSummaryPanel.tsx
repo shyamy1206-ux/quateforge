@@ -7,6 +7,7 @@ import type { PricingBreakdown } from '@/lib/pricingEngine';
 interface QuoteSummaryPanelProps {
   breakdown: PricingBreakdown | null;
   isValid: boolean;
+  hasVisibleErrors: boolean;
   justSaved: boolean;
   justCopied: boolean;
   onSaveQuote: () => void;
@@ -16,26 +17,52 @@ interface QuoteSummaryPanelProps {
 export function QuoteSummaryPanel({
   breakdown,
   isValid,
+  hasVisibleErrors,
   justSaved,
   justCopied,
   onSaveQuote,
   onCopySummary,
 }: QuoteSummaryPanelProps) {
   if (!isValid || !breakdown) {
+    if (hasVisibleErrors) {
+      return (
+        <section
+          aria-label="Quote calculation blocked"
+          className="rounded-xl border border-red-300 bg-white p-6 shadow-xs"
+        >
+          <div className="flex items-start gap-3">
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+            <div>
+              <h2 className="text-base font-bold text-[#0b1730]">
+                Fix Job Inputs to Calculate Live Quote
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                Correct the highlighted validation errors in the job specification form to generate
+                costing, walk-away floor pricing, and margin-leakage alerts.
+              </p>
+            </div>
+          </div>
+        </section>
+      );
+    }
+
     return (
       <section
-        aria-label="Quote calculation blocked"
-        className="rounded-xl border border-red-300 bg-white p-6 shadow-xs"
+        aria-label="Awaiting job specifications"
+        className="rounded-xl border border-[#1d3566]/30 bg-white p-6 shadow-xs"
       >
         <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0b1730] text-white">
+            <IndianRupee className="h-4 w-4" aria-hidden="true" />
+          </div>
           <div>
             <h2 className="text-base font-bold text-[#0b1730]">
-              Fix Job Inputs to Calculate Live Quote
+              Enter Job Specs or Load a Scenario
             </h2>
             <p className="mt-1 text-sm text-slate-600">
-              Correct the highlighted validation errors in the job specification form to generate
-              costing, walk-away floor pricing, and margin-leakage alerts.
+              Fill in your part name, unit weight, batch quantity, and machine hours on the left —
+              or select one of the 6 real-world Indian MSME scenarios above — to see live INR
+              pricing, walk-away floor protection, and margin-leakage alerts.
             </p>
           </div>
         </div>
